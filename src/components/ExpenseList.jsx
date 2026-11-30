@@ -19,17 +19,18 @@ const CATEGORY_ICONS = {
   Other: FiTag,
 };
 
-function ExpenseList({ expenses, onAddExpense, onEditExpense, onDeleteExpense }) {
+function ExpenseList({
+  expenses,
+  onAddExpense,
+  onEditExpense,
+  onDeleteExpense,
+}) {
   return (
     <section className="section expense-section">
       <div className="section-heading">
-        <h2>Recent Transactions</h2>
+        <h2>Transactions</h2>
 
-        <button
-          type="button"
-          className="primary-button"
-          onClick={onAddExpense}
-        >
+        <button type="button" className="primary-button" onClick={onAddExpense}>
           + Add Expense
         </button>
       </div>
@@ -55,9 +56,7 @@ function ExpenseList({ expenses, onAddExpense, onEditExpense, onDeleteExpense })
 
                     <div>
                       <h3>{expense.title}</h3>
-                      <span>
-                        {expense.category} · {expense.date}
-                      </span>
+                      <span>{expense.date}</span>
                     </div>
                   </div>
 

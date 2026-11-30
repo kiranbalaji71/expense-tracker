@@ -1,22 +1,24 @@
 import { useState } from "react";
-
 import { CATEGORIES } from "../constants";
 
 function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
   const [title, setTitle] = useState(initialExpense?.title || "");
-
   const [price, setPrice] = useState(initialExpense?.price?.toString() || "");
-
   const [category, setCategory] = useState(initialExpense?.category || "");
-
   const [date, setDate] = useState(initialExpense?.date || "");
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
+    const expensePrice = Number(price);
+
+    if (!title.trim() || expensePrice <= 0 || !category || !date) {
+      return;
+    }
+
     onSubmit({
-      title,
-      price: Number(price),
+      title: title.trim(),
+      price: expensePrice,
       category,
       date,
     });
@@ -33,8 +35,9 @@ function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
             name="title"
             type="text"
             placeholder="Title"
+            aria-label="Title"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(e) => setTitle(e.target.value)}
             required
           />
         </div>
@@ -45,10 +48,11 @@ function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
             name="price"
             type="number"
             placeholder="Price"
+            aria-label="Price"
             min="0.01"
             step="0.01"
             value={price}
-            onChange={(event) => setPrice(event.target.value)}
+            onChange={(e) => setPrice(e.target.value)}
             required
           />
         </div>
@@ -57,8 +61,9 @@ function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
           <select
             id="expense-category"
             name="category"
+            aria-label="Category"
             value={category}
-            onChange={(event) => setCategory(event.target.value)}
+            onChange={(e) => setCategory(e.target.value)}
             required
           >
             <option value="">Select Category</option>
@@ -76,8 +81,9 @@ function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
             id="expense-date"
             name="date"
             type="date"
+            aria-label="Date"
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onChange={(e) => setDate(e.target.value)}
             required
           />
         </div>
@@ -86,6 +92,7 @@ function ExpenseForm({ initialExpense, onSubmit, onCancel }) {
           <button type="submit" className="primary-button">
             {initialExpense ? "Update Expense" : "Add Expense"}
           </button>
+
           <button type="button" className="secondary-button" onClick={onCancel}>
             Cancel
           </button>

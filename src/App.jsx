@@ -7,13 +7,9 @@ import IncomeForm from "./components/IncomeForm";
 import ExpenseForm from "./components/ExpenseForm";
 
 import "./App.css";
+const INITIAL_BALANCE = 5000;
 
 function App() {
-  const [balance, setBalance] = useState(() => {
-    const saved = localStorage.getItem("walletBalance");
-    return saved === null ? 5000 : Number(saved);
-  });
-
   const [expenses, setExpenses] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("expenses") || "[]");
@@ -22,24 +18,30 @@ function App() {
     }
   });
 
-  const [totalExpenses, setTotalExpenses] = useState(() =>
-    expenses.reduce((total, expense) => total + Number(expense.price), 0),
-  );
+  const [income, setIncome] = useState(() => {
+    const saved = localStorage.getItem("totalIncome");
+    return saved === null ? 0 : Number(saved);
+  });
 
   const [modalType, setModalType] = useState(null);
   const [editingExpense, setEditingExpense] = useState(null);
 
-  useEffect(() => {
-    localStorage.setItem("walletBalance", String(balance));
-  }, [balance]);
+  const totalExpenses = useMemo(() => {
+    return expenses.reduce(
+      (total, expense) => total + Number(expense.price),
+      0,
+    );
+  }, [expenses]);
+
+  const balance = INITIAL_BALANCE + income - totalExpenses;
 
   useEffect(() => {
     localStorage.setItem("expenses", JSON.stringify(expenses));
   }, [expenses]);
 
   useEffect(() => {
-    localStorage.setItem("totalExpenses", String(totalExpenses));
-  }, [totalExpenses]);
+    localStorage.setItem("totalIncome", String(income));
+  }, [income]);
 
   const categoryData = useMemo(() => {
     const summary = {};
@@ -56,12 +58,14 @@ function App() {
   }, [expenses]);
 
   const addIncome = (amount) => {
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const incomeAmount = Number(amount);
+
+    if (!Number.isFinite(incomeAmount) || incomeAmount <= 0) {
       alert("Please enter a valid income amount");
       return false;
     }
 
-    setBalance((previous) => previous + amount);
+    setIncome((previous) => previous + incomeAmount);
     setModalType(null);
 
     return true;
@@ -72,8 +76,8 @@ function App() {
 
     if (
       !title.trim() ||
-      !Number.isFinite(price) ||
-      price <= 0 ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) <= 0 ||
       !category ||
       !date
     ) {
@@ -81,18 +85,16 @@ function App() {
       return false;
     }
 
+    const expensePrice = Number(price);
+
     if (editingExpense) {
-      const difference = price - Number(editingExpense.price);
-
-      setTotalExpenses((previous) => previous + difference);
-
       setExpenses((previous) =>
         previous.map((expense) =>
           expense.id === editingExpense.id
             ? {
                 ...expense,
                 title: title.trim(),
-                price,
+                price: expensePrice,
                 category,
                 date,
               }
@@ -101,15 +103,14 @@ function App() {
       );
     } else {
       const newExpense = {
-        id: Date.now(),
+        id: crypto.randomUUID(),
         title: title.trim(),
-        price,
+        price: expensePrice,
         category,
         date,
       };
 
       setExpenses((previous) => [...previous, newExpense]);
-      setTotalExpenses((previous) => previous + price);
     }
 
     setModalType(null);
@@ -128,8 +129,6 @@ function App() {
     }
 
     setExpenses((previous) => previous.filter((item) => item.id !== id));
-
-    setTotalExpenses((previous) => previous - Number(expense.price));
   };
 
   const openAddIncome = () => {
