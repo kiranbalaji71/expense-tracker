@@ -62,7 +62,7 @@ function ExpenseList({ expenses, onAddExpense, onEditExpense, onDeleteExpense })
                   </div>
 
                   <div className="expense-actions">
-                    <strong>-${Number(expense.price).toFixed(2)}</strong>
+                    <strong>-₹{Number(expense.price).toFixed(2)}</strong>
 
                     <button
                       type="button"

@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-
-import Header from "./components/Header";
 import Overview from "./components/Overview";
 import ExpenseList from "./components/ExpenseList";
-import Charts from "./components/Charts";
+import { ExpensePieChart, ExpenseBarChart } from "./components/Charts";
 import Modal from "./components/Modal";
 import IncomeForm from "./components/IncomeForm";
 import ExpenseForm from "./components/ExpenseForm";
@@ -24,6 +22,10 @@ function App() {
     }
   });
 
+  const [totalExpenses, setTotalExpenses] = useState(() =>
+    expenses.reduce((total, expense) => total + Number(expense.price), 0),
+  );
+
   const [modalType, setModalType] = useState(null);
   const [editingExpense, setEditingExpense] = useState(null);
 
@@ -35,10 +37,9 @@ function App() {
     localStorage.setItem("expenses", JSON.stringify(expenses));
   }, [expenses]);
 
-  const totalExpenses = useMemo(
-    () => expenses.reduce((total, expense) => total + Number(expense.price), 0),
-    [expenses],
-  );
+  useEffect(() => {
+    localStorage.setItem("totalExpenses", String(totalExpenses));
+  }, [totalExpenses]);
 
   const categoryData = useMemo(() => {
     const summary = {};
@@ -83,12 +84,7 @@ function App() {
     if (editingExpense) {
       const difference = price - Number(editingExpense.price);
 
-      if (difference > balance) {
-        alert("Insufficient wallet balance!");
-        return false;
-      }
-
-      setBalance((previous) => previous - difference);
+      setTotalExpenses((previous) => previous + difference);
 
       setExpenses((previous) =>
         previous.map((expense) =>
@@ -104,11 +100,6 @@ function App() {
         ),
       );
     } else {
-      if (price > balance) {
-        alert("Insufficient wallet balance!");
-        return false;
-      }
-
       const newExpense = {
         id: Date.now(),
         title: title.trim(),
@@ -118,7 +109,7 @@ function App() {
       };
 
       setExpenses((previous) => [...previous, newExpense]);
-      setBalance((previous) => previous - price);
+      setTotalExpenses((previous) => previous + price);
     }
 
     setModalType(null);
@@ -138,7 +129,7 @@ function App() {
 
     setExpenses((previous) => previous.filter((item) => item.id !== id));
 
-    setBalance((previous) => previous + Number(expense.price));
+    setTotalExpenses((previous) => previous - Number(expense.price));
   };
 
   const openAddIncome = () => {
@@ -163,15 +154,19 @@ function App() {
 
   return (
     <div className="app">
-      <Header />
+      <header className="header">
+        <h1>Expense Tracker</h1>
+      </header>
 
       <main className="dashboard">
         <Overview
           balance={balance}
           totalExpenses={totalExpenses}
-          transactionCount={expenses.length}
           onAddIncome={openAddIncome}
+          onExpense={openAddExpense}
         />
+
+        <ExpensePieChart categoryData={categoryData} />
 
         <ExpenseList
           expenses={expenses}
@@ -180,7 +175,7 @@ function App() {
           onDeleteExpense={deleteExpense}
         />
 
-        <Charts categoryData={categoryData} />
+        <ExpenseBarChart categoryData={categoryData} />
       </main>
 
       {modalType && (
@@ -188,7 +183,11 @@ function App() {
           {modalType === "income" ? (
             <IncomeForm onSubmit={addIncome} />
           ) : (
-            <ExpenseForm initialExpense={editingExpense} onSubmit={saveExpense} />
+            <ExpenseForm
+              initialExpense={editingExpense}
+              onSubmit={saveExpense}
+              onCancel={closeModal}
+            />
           )}
         </Modal>
       )}
